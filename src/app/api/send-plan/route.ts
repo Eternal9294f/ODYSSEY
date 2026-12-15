@@ -28,6 +28,30 @@ export async function POST(req: Request) {
       );
     }
 
+    // Save lead to Supabase if configured (non-blocking)
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (supabaseUrl && supabaseKey) {
+      await fetch(`${supabaseUrl}/rest/v1/trip_plans`, {
+        method: "POST",
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          name: name || null,
+          email,
+          timeframe,
+          home_city: homeCity,
+          target_city: targetCity,
+          balanced_budget: balancedBudget,
+          weather_summary: weatherSummary,
+        }),
+      }).catch(() => {});
+    }
+
     const resendKey = process.env.RESEND_API_KEY;
     if (!resendKey) {
       return NextResponse.json({
