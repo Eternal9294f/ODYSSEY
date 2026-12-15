@@ -115,8 +115,22 @@ export default function HubExplorer() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-2">
           <div className="grid grid-cols-3 items-center gap-3">
             <div />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-[0.2em] uppercase text-center text-[#111111]">
-              {APP_CONFIG.appName}
+            <h1 className="text-xl sm:text-2xl font-bold tracking-[0.2em] uppercase text-center text-[#111111] flex items-center justify-center gap-2">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0284c7"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+              </svg>
+              <span>{APP_CONFIG.appName}</span>
             </h1>
             <div className="flex items-center justify-end">
               <div className="inline-flex rounded-lg border border-[#e2dfd7] bg-[#f5f4f0] p-0.5">

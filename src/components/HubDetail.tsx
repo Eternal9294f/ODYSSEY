@@ -72,6 +72,7 @@ export default function HubDetail({
   const [selectedTier, setSelectedTier] = useState<BudgetTierKey>("balanced");
   const [tempUnit, setTempUnit] = useState<"C" | "F">("C");
   const [daysAhead, setDaysAhead] = useState<number>(0);
+  const [nameInput, setNameInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [timeframe, setTimeframe] = useState("2 weeks");
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
@@ -457,6 +458,7 @@ export default function HubDetail({
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
+                    name: nameInput.trim(),
                     email: emailInput,
                     timeframe,
                     homeCity: homeCityLabel,
@@ -473,15 +475,22 @@ export default function HubDetail({
                 setSendingEmail(false);
               }
             }}
-            className="flex flex-col sm:flex-row gap-2.5"
+            className="grid grid-cols-1 sm:grid-cols-4 gap-2.5"
           >
+            <input
+              type="text"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              placeholder="First name (optional)"
+              className="min-h-[42px] px-3 py-2 bg-white border border-[#e2dfd7] rounded-lg text-sm text-[#111111]"
+            />
             <input
               type="email"
               required
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               placeholder="you@example.com"
-              className="flex-1 min-h-[42px] px-3 py-2 bg-white border border-[#e2dfd7] rounded-lg text-sm text-[#111111]"
+              className="min-h-[42px] px-3 py-2 bg-white border border-[#e2dfd7] rounded-lg text-sm text-[#111111]"
             />
             <select
               value={timeframe}
