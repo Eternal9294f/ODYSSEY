@@ -22,10 +22,13 @@ export default function QuoteOverlay() {
     <div className="fixed bottom-4 right-4 z-30 max-w-xs bg-[#111111] text-[#f5f4f0] rounded-xl px-4 py-3 shadow-lg border border-white/10">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="text-[11px] font-semibold tracking-wider text-[#e85d04]">
-            {quote.jp} ({quote.romaji})
+          <div className="text-xs font-semibold text-[#e85d04]">
+            {quote.jp}
           </div>
-          <p className="text-xs leading-relaxed text-white/90">{quote.en}</p>
+          <div className="text-[11px] font-medium text-white/75">
+            {quote.romaji}
+          </div>
+          <p className="text-xs leading-relaxed text-white/95">{quote.en}</p>
         </div>
         <button
           type="button"

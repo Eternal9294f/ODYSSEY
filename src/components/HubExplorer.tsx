@@ -5,6 +5,7 @@ import { HUBS } from "@/data/hubs";
 import { Hub, Region } from "@/types/hub";
 import { APP_CONFIG } from "@/config/appConfig";
 import HubDetail, { CurrencyMode } from "@/components/HubDetail";
+import GlobeView from "@/components/GlobeView";
 import { getCountryFlagUrl } from "@/lib/flags";
 import { GlobalCityResult, searchGlobalCities } from "@/lib/geocoding";
 import QuoteOverlay from "@/components/QuoteOverlay";
@@ -45,6 +46,7 @@ function formatCardAmount(
 export default function HubExplorer() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRegion, setSelectedRegion] = useState<"All" | Region>("All");
+  const [viewMode, setViewMode] = useState<"explorer" | "globe">("explorer");
   const [currencyMode, setCurrencyMode] = useState<CurrencyMode>("USD");
   const [rates, setRates] = useState<CurrencyRates>({
     INR: FALLBACK_RATES.INR,
@@ -67,6 +69,13 @@ export default function HubExplorer() {
   const [globalResults, setGlobalResults] = useState<GlobalCityResult[]>([]);
   const [selectedGlobalCity, setSelectedGlobalCity] =
     useState<GlobalCityResult | null>(null);
+
+  const [quickTargetId, setQuickTargetId] = useState(HUBS[0].id);
+  const [quickName, setQuickName] = useState("");
+  const [quickEmail, setQuickEmail] = useState("");
+  const [quickTimeframe, setQuickTimeframe] = useState("2 weeks");
+  const [quickStatus, setQuickStatus] = useState<string | null>(null);
+  const [quickSending, setQuickSending] = useState(false);
 
   useEffect(() => {
     fetchCurrencyRates().then(setRates);
@@ -109,12 +118,66 @@ export default function HubExplorer() {
     });
   }, [searchQuery, selectedRegion]);
 
+  const activeQuickTarget = useMemo(() => {
+    if (searchQuery.trim().length > 0) {
+      if (filteredHubs.length > 0) {
+        const h = filteredHubs[0];
+        return {
+          label: `${h.city}, ${h.country}`,
+          balancedUsd: h.budgetsMonthlyUSD.balanced.total,
+          weatherSummary: `${h.weatherFallback.moodState} (${h.weatherFallback.tempC}°C)`,
+        };
+      }
+      if (globalResults.length > 0) {
+        const g = globalResults[0];
+        const est = estimateGlobalCityBudgets(
+          g.countryCode,
+          g.population
+        ).balanced.total;
+        return {
+          label: `${g.city}, ${g.country}`,
+          balancedUsd: est,
+          weatherSummary: "Live weather available in detail view",
+        };
+      }
+    }
+    const h = HUBS.find((item) => item.id === quickTargetId) || HUBS[0];
+    return {
+      label: `${h.city}, ${h.country}`,
+      balancedUsd: h.budgetsMonthlyUSD.balanced.total,
+      weatherSummary: `${h.weatherFallback.moodState} (${h.weatherFallback.tempC}°C)`,
+    };
+  }, [searchQuery, filteredHubs, globalResults, quickTargetId]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#f5f4f0] text-[#111111]">
       <header className="bg-white border-b border-[#e2dfd7]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-2">
           <div className="grid grid-cols-3 items-center gap-3">
-            <div />
+            <div className="inline-flex rounded-lg border border-[#e2dfd7] bg-[#f5f4f0] p-0.5 w-fit">
+              <button
+                type="button"
+                onClick={() => setViewMode("explorer")}
+                className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  viewMode === "explorer"
+                    ? "bg-[#111111] text-white"
+                    : "text-[#5c5b57] hover:text-[#111111]"
+                }`}
+              >
+                Explorer
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("globe")}
+                className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  viewMode === "globe"
+                    ? "bg-[#111111] text-white"
+                    : "text-[#5c5b57] hover:text-[#111111]"
+                }`}
+              >
+                Globe
+              </button>
+            </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-[0.2em] uppercase text-center text-[#111111] flex items-center justify-center gap-2">
               <svg
                 width="20"
@@ -153,7 +216,8 @@ export default function HubExplorer() {
           </div>
 
           <p className="text-xs sm:text-sm text-[#5c5b57] text-center">
-            Pick where you are from, search anywhere you want to go. Instant monthly budgets, runway, and 15-day arrival weather with zero signup.
+            Pick where you are from and search anywhere you want to go.<br />
+            Compare living costs, monthly runway, and 15-day arrival weather with zero signup.
           </p>
         </div>
       </header>
@@ -183,12 +247,29 @@ export default function HubExplorer() {
             rates={rates}
             onBack={() => setSelectedGlobalCity(null)}
           />
+        ) : viewMode === "globe" ? (
+          <GlobeView
+            hubs={HUBS}
+            selectedHub={HUBS.find((h) => h.id === quickTargetId) || HUBS[0]}
+            currencyMode={currencyMode}
+            rates={rates}
+            onSelectHub={(hub) => setQuickTargetId(hub.id)}
+            onOpenDetail={(hub) => {
+              setSelectedHub(hub);
+              setViewMode("explorer");
+            }}
+            onOpenGlobalCity={(city) => {
+              setSelectedGlobalCity(city);
+              setViewMode("explorer");
+            }}
+          />
         ) : (
           <div className="space-y-6">
-            <div className="bg-white border border-[#e2dfd7] rounded-2xl p-4 sm:p-5 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white border border-[#e2dfd7] rounded-2xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+              {/* Left: Home City + Target City */}
+              <div className="space-y-3">
                 <div className="relative">
-                  <label className="text-xs font-semibold uppercase tracking-wide text-[#5c5b57] block mb-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-[#5c5b57] block mb-1">
                     Your Home City
                   </label>
                   <input
@@ -200,7 +281,7 @@ export default function HubExplorer() {
                       setShowHomeDropdown(true);
                     }}
                     placeholder="Type any home city..."
-                    className="w-full min-h-[42px] px-3 py-2 bg-[#f5f4f0] border border-[#e2dfd7] rounded-lg text-sm text-[#111111] focus:outline-none focus:border-[#e85d04]"
+                    className="w-full min-h-[40px] px-3 py-1.5 bg-[#f5f4f0] border border-[#e2dfd7] rounded-lg text-sm text-[#111111] focus:outline-none focus:border-[#0284c7]"
                   />
                   {showHomeDropdown && homeSuggestions.length > 0 && (
                     <div className="absolute left-0 right-0 mt-1 bg-white border border-[#e2dfd7] rounded-lg shadow-lg z-20 max-h-56 overflow-auto">
@@ -240,46 +321,58 @@ export default function HubExplorer() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold uppercase tracking-wide text-[#5c5b57] block mb-1.5">
-                    Monthly Budget (USD)
+                  <label className="text-xs font-semibold uppercase tracking-wide text-[#5c5b57] block mb-1">
+                    Where Do You Want to Go?
                   </label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="range"
-                      min={300}
-                      max={6000}
-                      step={50}
-                      value={monthlyBudgetUsd}
-                      onChange={(e) => setMonthlyBudgetUsd(Number(e.target.value))}
-                      className="flex-1 min-w-0 accent-[#e85d04]"
-                    />
-                    <input
-                      type="number"
-                      min={100}
-                      max={20000}
-                      value={monthlyBudgetUsd === 0 ? "" : monthlyBudgetUsd}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/^0+(?=\d)/, "");
-                        setMonthlyBudgetUsd(raw === "" ? 0 : Math.max(0, Number(raw)));
-                      }}
-                      className="w-24 shrink-0 min-h-[42px] px-2.5 py-1.5 bg-[#f5f4f0] border border-[#e2dfd7] rounded-lg text-sm font-semibold tabular-nums text-[#111111]"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tokyo, Pune, London..."
+                    className="w-full min-h-[40px] px-3 py-1.5 bg-[#f5f4f0] border border-[#e2dfd7] rounded-lg text-sm text-[#111111] placeholder:text-[#8c8b85] focus:outline-none focus:border-[#0284c7]"
+                  />
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#f0eee9]">
-                <label className="text-xs font-semibold uppercase tracking-wide text-[#5c5b57] block mb-1.5">
-                  Where Do You Want to Go?
+              {/* Right: Monthly Budget */}
+              <div className="lg:border-l lg:border-[#f0eee9] lg:pl-5 space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wide text-[#5c5b57] block">
+                  Monthly Budget (USD)
                 </label>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search any city in the world (e.g., Tokyo, Pune, London, Lisbon)..."
-                  className="w-full min-h-[44px] px-3.5 py-2 bg-[#f5f4f0] border border-[#e2dfd7] rounded-lg text-sm text-[#111111] placeholder:text-[#8c8b85] focus:outline-none focus:border-[#e85d04]"
-                />
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={300}
+                    max={6000}
+                    step={50}
+                    value={monthlyBudgetUsd}
+                    onChange={(e) => setMonthlyBudgetUsd(Number(e.target.value))}
+                    className="flex-1 min-w-0 accent-[#0284c7]"
+                  />
+                  <input
+                    type="number"
+                    min={100}
+                    max={20000}
+                    value={monthlyBudgetUsd === 0 ? "" : monthlyBudgetUsd}
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(/^0+(?=\d)/, "");
+                      setMonthlyBudgetUsd(raw === "" ? 0 : Math.max(0, Number(raw)));
+                    }}
+                    className="w-24 shrink-0 min-h-[40px] px-2.5 py-1.5 bg-[#f5f4f0] border border-[#e2dfd7] rounded-lg text-sm font-semibold tabular-nums text-[#111111]"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#eefbf3] text-[#15803d] text-[11px] font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#15803d]" />
+                    Within budget
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#fff4ed] text-[#c2410c] text-[11px] font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#c2410c]" />
+                    Over budget
+                  </span>
+                </div>
               </div>
+
             </div>
 
             <div className="flex flex-wrap justify-center gap-2">

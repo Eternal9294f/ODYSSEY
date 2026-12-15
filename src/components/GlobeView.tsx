@@ -1,18 +1,39 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { geoOrthographic, geoPath } from "d3-geo";
+import { geoOrthographic, geoPath, geoContains } from "d3-geo";
 import { feature } from "topojson-client";
 import worldData from "world-atlas/countries-110m.json";
 import { Hub } from "@/types/hub";
 import { APP_CONFIG } from "@/config/appConfig";
 import { getCountryFlagUrl } from "@/lib/flags";
+import { GlobalCityResult, searchGlobalCities } from "@/lib/geocoding";
+import { estimateGlobalCityBudgets } from "@/lib/costEstimator";
 
 interface GlobeViewProps {
   hubs: Hub[];
   selectedHub: Hub;
+  currencyMode: "USD" | "INR" | "EUR";
+  rates: { INR: number; EUR: number };
   onSelectHub: (hub: Hub) => void;
   onOpenDetail: (hub: Hub) => void;
+  onOpenGlobalCity?: (city: GlobalCityResult) => void;
+}
+
+function formatGlobeAmount(
+  amountUsd: number,
+  mode: "USD" | "INR" | "EUR",
+  rates: { INR: number; EUR: number }
+): string {
+  if (mode === "INR") {
+    const inr = Math.round((amountUsd * rates.INR) / 100) * 100;
+    return `₹${inr.toLocaleString("en-IN")}`;
+  }
+  if (mode === "EUR") {
+    const eur = Math.round(amountUsd * rates.EUR);
+    return `€${eur.toLocaleString("en-US")}`;
+  }
+  return `$${amountUsd.toLocaleString("en-US")}`;
 }
 
 const COUNTRY_NUMERIC_IDS: Record<string, string> = {
@@ -25,11 +46,75 @@ const COUNTRY_NUMERIC_IDS: Record<string, string> = {
   Portugal: "620",
 };
 
+const GLOBAL_COUNTRY_CITIES: Record<
+  string,
+  { city: string; countryCode: string; lat: number; lng: number }[]
+> = {
+  China: [
+    { city: "Beijing", countryCode: "cn", lat: 39.9042, lng: 116.4074 },
+    { city: "Shanghai", countryCode: "cn", lat: 31.2304, lng: 121.4737 },
+    { city: "Shenzhen", countryCode: "cn", lat: 22.5431, lng: 114.0579 },
+  ],
+  "United States of America": [
+    { city: "New York", countryCode: "us", lat: 40.7128, lng: -74.006 },
+    { city: "San Francisco", countryCode: "us", lat: 37.7749, lng: -122.4194 },
+    { city: "Austin", countryCode: "us", lat: 30.2672, lng: -97.7431 },
+  ],
+  "United Kingdom": [
+    { city: "London", countryCode: "gb", lat: 51.5072, lng: -0.1276 },
+    { city: "Manchester", countryCode: "gb", lat: 53.4808, lng: -2.2426 },
+    { city: "Edinburgh", countryCode: "gb", lat: 55.9533, lng: -3.1883 },
+  ],
+  Germany: [
+    { city: "Berlin", countryCode: "de", lat: 52.52, lng: 13.405 },
+    { city: "Munich", countryCode: "de", lat: 48.1351, lng: 11.582 },
+  ],
+  France: [
+    { city: "Paris", countryCode: "fr", lat: 48.8566, lng: 2.3522 },
+    { city: "Lyon", countryCode: "fr", lat: 45.764, lng: 4.8357 },
+  ],
+  Italy: [
+    { city: "Rome", countryCode: "it", lat: 41.9028, lng: 12.4964 },
+    { city: "Milan", countryCode: "it", lat: 45.4642, lng: 9.19 },
+  ],
+  "Saudi Arabia": [
+    { city: "Riyadh", countryCode: "sa", lat: 24.7136, lng: 46.6753 },
+    { city: "Jeddah", countryCode: "sa", lat: 21.4858, lng: 39.1925 },
+  ],
+  "United Arab Emirates": [
+    { city: "Dubai", countryCode: "ae", lat: 25.2048, lng: 55.2708 },
+    { city: "Abu Dhabi", countryCode: "ae", lat: 24.4539, lng: 54.3773 },
+  ],
+  "South Korea": [
+    { city: "Seoul", countryCode: "kr", lat: 37.5665, lng: 126.978 },
+    { city: "Busan", countryCode: "kr", lat: 35.1796, lng: 129.0756 },
+  ],
+  Australia: [
+    { city: "Sydney", countryCode: "au", lat: -33.8688, lng: 151.2093 },
+    { city: "Melbourne", countryCode: "au", lat: -37.8136, lng: 144.9631 },
+  ],
+  Canada: [
+    { city: "Toronto", countryCode: "ca", lat: 43.6532, lng: -79.3832 },
+    { city: "Vancouver", countryCode: "ca", lat: 49.2827, lng: -123.1207 },
+  ],
+  Brazil: [
+    { city: "Sao Paulo", countryCode: "br", lat: -23.5505, lng: -46.6333 },
+    { city: "Rio de Janeiro", countryCode: "br", lat: -22.9068, lng: -43.1729 },
+  ],
+  Nigeria: [
+    { city: "Lagos", countryCode: "ng", lat: 6.5244, lng: 3.3792 },
+    { city: "Abuja", countryCode: "ng", lat: 9.0765, lng: 7.3986 },
+  ],
+};
+
 export default function GlobeView({
   hubs,
   selectedHub,
+  currencyMode,
+  rates,
   onSelectHub,
   onOpenDetail,
+  onOpenGlobalCity,
 }: GlobeViewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [rotation, setRotation] = useState<[number, number]>([
@@ -37,6 +122,12 @@ export default function GlobeView({
     -selectedHub.coordinates.lat,
   ]);
   const [zoom, setZoom] = useState(1.05);
+  const [pickedCountry, setPickedCountry] = useState<{
+    id: string;
+    name: string;
+    curatedHubs: Hub[];
+    globalCities: GlobalCityResult[];
+  } | null>(null);
 
   const dragRef = useRef<{
     dragging: boolean;
@@ -118,7 +209,9 @@ export default function GlobeView({
     ctx.strokeStyle = "#4d7a96";
     ctx.stroke();
 
-    const activeCountryId = COUNTRY_NUMERIC_IDS[selectedHub.country];
+    const activeCountryId = pickedCountry
+      ? pickedCountry.id
+      : COUNTRY_NUMERIC_IDS[selectedHub.country];
 
     // Draw real country polygons
     countries.features.forEach((feat) => {
@@ -234,7 +327,61 @@ export default function GlobeView({
     });
 
     if (closest) {
+      setPickedCountry(null);
       onSelectHub(closest);
+      return;
+    }
+
+    // Check if user clicked any other country polygon on the globe
+    const inverted = projection.invert?.([clickX, clickY]);
+    if (inverted) {
+      const clickedFeat = countries.features.find((f) =>
+        geoContains(f, inverted)
+      );
+      const countryName = (clickedFeat?.properties as { name?: string })?.name;
+      const countryId = String(clickedFeat?.id || "");
+      if (countryName) {
+        const curated = hubs.filter(
+          (h) => h.country.toLowerCase() === countryName.toLowerCase()
+        );
+        if (curated.length > 0) {
+          setPickedCountry({
+            id: countryId,
+            name: countryName,
+            curatedHubs: curated,
+            globalCities: [],
+          });
+          return;
+        }
+        const mapped = GLOBAL_COUNTRY_CITIES[countryName];
+        if (mapped) {
+          setPickedCountry({
+            id: countryId,
+            name: countryName,
+            curatedHubs: [],
+            globalCities: mapped.map((m, i) => ({
+              id: `mapped-${countryName}-${i}`,
+              city: m.city,
+              country: countryName,
+              countryCode: m.countryCode,
+              lat: m.lat,
+              lng: m.lng,
+            })),
+          });
+          return;
+        }
+        searchGlobalCities(countryName).then((cities) => {
+          const exact = cities.filter(
+            (c) => c.country.toLowerCase() === countryName.toLowerCase()
+          );
+          setPickedCountry({
+            id: countryId,
+            name: countryName,
+            curatedHubs: [],
+            globalCities: (exact.length > 0 ? exact : cities).slice(0, 3),
+          });
+        });
+      }
     }
   };
 
@@ -243,8 +390,8 @@ export default function GlobeView({
       <div className="w-full lg:flex-1 flex flex-col items-center justify-center relative">
         <canvas
           ref={canvasRef}
-          width={620}
-          height={620}
+          width={900}
+          height={640}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -254,56 +401,134 @@ export default function GlobeView({
           onTouchEnd={handleTouchEnd}
           onClick={handleCanvasClick}
           onDoubleClick={() => setZoom((z) => Math.min(2.4, z + 0.35))}
-          className="w-full max-w-[600px] aspect-square cursor-grab active:cursor-grabbing touch-none"
+          className="w-full h-[65vh] max-h-[640px] cursor-grab active:cursor-grabbing touch-none"
         />
       </div>
 
-      <div className="w-full lg:w-[400px] glass rounded-[28px] p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-3.5">
-          <img
-            src={getCountryFlagUrl(selectedHub.country)}
-            alt={`${selectedHub.country} flag`}
-            className="w-16 h-12 object-cover rounded-lg border border-white/15 shadow-sm"
-          />
-          <div>
-            <h2 className="text-xl font-bold text-[#f5f5f7] leading-tight">
-              {selectedHub.city}, {selectedHub.country}
-            </h2>
-            <p className="text-xs text-[rgba(235,235,245,0.62)] mt-0.5">
-              {selectedHub.countryMeta.capital} | {selectedHub.countryMeta.istOffset}
-            </p>
+      {pickedCountry ? (
+        <div className="w-full lg:w-[400px] bg-white border border-[#e2dfd7] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+          <div className="flex items-center gap-3.5">
+            {pickedCountry.globalCities[0]?.countryCode && (
+              <img
+                src={`https://flagcdn.com/${pickedCountry.globalCities[0].countryCode}.svg`}
+                alt={`${pickedCountry.name} flag`}
+                className="w-14 h-10 object-cover rounded-lg border border-[#e2dfd7]"
+              />
+            )}
+            <div>
+              <span className="inline-block px-2 py-0.5 rounded bg-[#f5f4f0] text-[#0284c7] text-[11px] font-semibold uppercase">
+                {pickedCountry.curatedHubs.length > 0
+                  ? "Curated Nomad Country"
+                  : "Country Overview"}
+              </span>
+              <h2 className="text-xl font-bold text-[#111111] mt-1">
+                {pickedCountry.name}
+              </h2>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-3 gap-2 py-3 border-y border-[rgba(84,84,88,0.55)] text-xs">
-          <div>
-            <span className="text-[rgba(235,235,245,0.62)] block">Balanced</span>
-            <b className="text-sm text-[#f5f5f7] tabular-nums">
-              ${selectedHub.budgetsMonthlyUSD.balanced.total.toLocaleString("en-US")}/mo
-            </b>
+          <div className="grid grid-cols-2 gap-3 py-3 border-y border-[#e2dfd7] text-xs">
+            <div>
+              <span className="text-[#5c5b57] block">Estimated Balanced</span>
+              <b className="text-sm text-[#111111] tabular-nums">
+                {pickedCountry.curatedHubs.length > 0
+                  ? `${formatGlobeAmount(
+                      pickedCountry.curatedHubs[0].budgetsMonthlyUSD.balanced
+                        .total,
+                      currencyMode,
+                      rates
+                    )}/mo`
+                  : `Est. ${formatGlobeAmount(
+                      estimateGlobalCityBudgets(
+                        pickedCountry.globalCities[0]?.countryCode || "us"
+                      ).balanced.total,
+                      currencyMode,
+                      rates
+                    )}/mo`}
+              </b>
+            </div>
+            <div>
+              <span className="text-[#5c5b57] block">Top Nomad Places</span>
+              <b className="text-sm text-[#111111]">
+                {pickedCountry.curatedHubs.length > 0
+                  ? pickedCountry.curatedHubs.map((h) => h.city).join(", ")
+                  : (() => {
+                      const unique = Array.from(
+                        new Set(
+                          pickedCountry.globalCities
+                            .map((c) => c.city)
+                            .filter(
+                              (city) =>
+                                city.toLowerCase() !==
+                                pickedCountry.name.toLowerCase()
+                            )
+                        )
+                      );
+                      return unique.length > 0
+                        ? unique.join(", ")
+                        : "Major metro areas";
+                    })()}
+              </b>
+            </div>
           </div>
-          <div className="border-l border-[rgba(84,84,88,0.55)] pl-2.5">
-            <span className="text-[rgba(235,235,245,0.62)] block">Wi-Fi</span>
-            <b className="text-sm text-[#f5f5f7] tabular-nums">
-              {selectedHub.wifi.downloadMbpsRange}
-            </b>
-          </div>
-          <div className="border-l border-[rgba(84,84,88,0.55)] pl-2.5">
-            <span className="text-[rgba(235,235,245,0.62)] block">Scale</span>
-            <b className="text-sm text-[#f5f5f7] tabular-nums">
-              {selectedHub.countryMeta.sizeVsIndiaRatio}
-            </b>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => onOpenDetail(selectedHub)}
-          className="w-full min-h-[46px] px-4 py-2.5 rounded-[14px] bg-[#0a84ff] text-white text-sm font-semibold transition-transform active:scale-[0.98]"
-        >
-          Open Full Budget & Hangouts
-        </button>
-      </div>
+          <p className="text-xs text-[#5c5b57]">
+            Search any of these cities in Explorer for full 3-tier budgets and 15-day arrival weather.
+          </p>
+        </div>
+      ) : (
+        <div className="w-full lg:w-[400px] bg-white border border-[#e2dfd7] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+          <div className="flex items-center gap-3.5">
+            <img
+              src={getCountryFlagUrl(selectedHub.country)}
+              alt={`${selectedHub.country} flag`}
+              className="w-16 h-12 object-cover rounded-lg border border-[#e2dfd7]"
+            />
+            <div>
+              <h2 className="text-xl font-bold text-[#111111] leading-tight">
+                {selectedHub.city}, {selectedHub.country}
+              </h2>
+              <p className="text-xs text-[#5c5b57] mt-0.5">
+                {selectedHub.countryMeta.capital} | {selectedHub.countryMeta.istOffset}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 py-3 border-y border-[#e2dfd7] text-xs">
+            <div>
+              <span className="text-[#5c5b57] block">Balanced</span>
+              <b className="text-sm text-[#111111] tabular-nums">
+                {formatGlobeAmount(
+                  selectedHub.budgetsMonthlyUSD.balanced.total,
+                  currencyMode,
+                  rates
+                )}
+                /mo
+              </b>
+            </div>
+            <div className="border-l border-[#e2dfd7] pl-2.5">
+              <span className="text-[#5c5b57] block">Wi-Fi</span>
+              <b className="text-sm text-[#111111] tabular-nums">
+                {selectedHub.wifi.downloadMbpsRange}
+              </b>
+            </div>
+            <div className="border-l border-[#e2dfd7] pl-2.5">
+              <span className="text-[#5c5b57] block">Scale</span>
+              <b className="text-sm text-[#111111] tabular-nums">
+                {selectedHub.countryMeta.sizeVsIndiaRatio}
+              </b>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenDetail(selectedHub)}
+            className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0284c7] text-white text-sm font-semibold transition-opacity hover:opacity-95"
+          >
+            Open Full Budget & Hangouts
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -43,6 +43,61 @@ const COUNTRY_BALANCED_USD: Record<string, number> = {
   se: 2750,
   no: 3300,
   dk: 3100,
+  ru: 1150,
+  kz: 950,
+  uz: 850,
+  kg: 800,
+  tj: 780,
+  tm: 900,
+  ge: 1050,
+  am: 1000,
+  az: 950,
+  ua: 900,
+  ro: 1350,
+  bg: 1250,
+  hu: 1450,
+  rs: 1200,
+  pk: 650,
+  bd: 700,
+  kh: 950,
+  la: 900,
+  mm: 850,
+  mn: 950,
+  sa: 2300,
+  qa: 2900,
+  kw: 2600,
+  om: 2100,
+  bh: 2200,
+  jo: 1350,
+  lb: 1200,
+  bo: 900,
+  pe: 1150,
+  cl: 1550,
+  ec: 1100,
+  uy: 1650,
+  py: 950,
+  dz: 900,
+  tn: 950,
+  mr: 950,
+  ml: 900,
+  ne: 850,
+  td: 950,
+  sd: 800,
+  ss: 900,
+  ug: 850,
+  tz: 950,
+  et: 850,
+  gh: 1050,
+  sn: 1100,
+  ci: 1150,
+  cm: 1000,
+  ao: 1450,
+  na: 1200,
+  bw: 1250,
+  zm: 950,
+  zw: 1000,
+  rw: 950,
+  mg: 800,
 };
 
 export function estimateGlobalCityBudgets(
@@ -55,8 +110,14 @@ export function estimateGlobalCityBudgets(
 } {
   const base = COUNTRY_BALANCED_USD[countryCode.toLowerCase()] || 1800;
   // City-size multiplier: major metros cost more than smaller towns
-  const pop = population || 300000;
-  const multiplier = pop >= 3000000 ? 1.18 : pop >= 800000 ? 1.0 : 0.85;
+  const multiplier =
+    population === undefined
+      ? 1.0
+      : population >= 3000000
+      ? 1.18
+      : population >= 800000
+      ? 1.0
+      : 0.85;
 
   const balancedTotal = Math.round((base * multiplier) / 10) * 10;
   const backpackerTotal = Math.round((balancedTotal * 0.56) / 10) * 10;

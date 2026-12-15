@@ -10,5 +10,5 @@ const COUNTRY_CODES: Record<string, string> = {
 
 export function getCountryFlagUrl(country: string): string {
   const code = COUNTRY_CODES[country] || "un";
-  return `https://flagcdn.com/w40/${code}.png`;
+  return `https://flagcdn.com/${code}.svg`;
 }
