@@ -77,6 +77,7 @@ export default function HubDetail({
   const [timeframe, setTimeframe] = useState("2 weeks");
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [weather, setWeather] = useState<WeatherResult>({
     moodState: hub ? hub.weatherFallback.moodState : "Crisp & Clear",
     tempC: hub ? hub.weatherFallback.tempC : 22,
@@ -136,13 +137,27 @@ export default function HubDetail({
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <button
-        type="button"
-        onClick={onBack}
-        className="min-h-[40px] px-3.5 py-2 bg-white border border-[#e2dfd7] rounded-lg text-sm font-medium text-[#111111] hover:bg-[#efede8] transition-colors"
-      >
-        Back to search
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-[40px] px-3.5 py-2 bg-white border border-[#e2dfd7] rounded-lg text-sm font-medium text-[#111111] hover:bg-[#efede8] transition-colors"
+        >
+          Back to search
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const url = `${window.location.origin}/?to=${encodeURIComponent(title)}&budget=${monthlyBudgetUsd}`;
+            navigator.clipboard?.writeText(url);
+            setCopiedLink(true);
+            setTimeout(() => setCopiedLink(false), 2000);
+          }}
+          className="min-h-[40px] px-3.5 py-2 bg-white border border-[#e2dfd7] rounded-lg text-xs font-medium text-[#111111] hover:bg-[#efede8] transition-colors"
+        >
+          {copiedLink ? "Link copied" : "Copy shareable link"}
+        </button>
+      </div>
 
       <div className="bg-white border border-[#e2dfd7] rounded-2xl p-6 space-y-6">
         <header className="space-y-3 border-b border-[#e2dfd7] pb-5">
