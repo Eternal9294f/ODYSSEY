@@ -1,6 +1,62 @@
 <h1 align="center">ODYSSEY</h1>
 
 <p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1000&color=9B1C1C&center=true&vCenter=true&width=650&lines=Global+relocation+and+monthly+budget+explorer;Compare+3-tier+living+costs+and+15-day+weather;Built+for+remote+workers+and+travelers.+Zero+signups." alt="Typing SVG" />
+</p>
+
+<p align="center">
+  A zero-signup global relocation and monthly budget explorer for remote workers and travelers.<br>
+  Compare 3-tier living costs against your home city baseline and preview 15-day arrival weather for any city in the world.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Open--Meteo_API-2563EB?style=flat-square&logo=icloud&logoColor=white" alt="Open-Meteo API" />
+  <img src="https://img.shields.io/badge/Frankfurter_API-16A34A?style=flat-square&logo=cashapp&logoColor=white" alt="Frankfurter API" />
+  <img src="https://img.shields.io/badge/Resend-18181B?style=flat-square&logo=maildotru&logoColor=white" alt="Resend" />
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+</p>
+
+---
+
+### What It Does
+
+`Home City Baseline` `24 Curated Hubs` `Global City Search` `3-Tier Budgets` `15-Day Weather`
+
+Set your home city and monthly budget to instantly compare living costs across 24 curated hubs or any city worldwide. Switch between **Backpacker**, **Balanced**, and **Comfort** monthly tiers in **USD**, **INR**, or **EUR**, check 15-day arrival weather against home, and email yourself a trip summary without creating an account.
+
+---
+
+### How It Works
+
+`Step 1: Baseline` `Step 2: Search & Compare` `Step 3: Inspect & Send`
+
+Enter your home city and target monthly budget via slider or input. Browse curated hubs or search any city globally to see instant budget fit, then open a destination to break down rent, workspace, food, and transit costs alongside arrival weather and packing tips.
+
+---
+
+### How the APIs Work
+
+`Open-Meteo` `Frankfurter` `Resend` `Supabase`
+
+* **Open-Meteo Geocoding & Forecast:** Resolves global city coordinates and fetches live weather plus 16-day arrival forecasts with no API key required.
+* **Frankfurter:** Pulls live **USD**, **INR**, and **EUR** exchange rates on load with automatic fallback defaults so currency toggles never break.
+* **Resend & Supabase (Optional):** Sends formatted trip summaries via `RESEND_API_KEY` and stores optional trip plan leads in `trip_plans` via `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+
+---
+
+### Local Setup
+
+```bash
+git clone [https://github.com/Eternal9294f/odyssey.git](https://github.com/Eternal9294f/odyssey.git)
+cd odyssey
+npm install
+npm run dev
+===
+<h1 align="center">ODYSSEY</h1>
+
+<p align="center">
   Search any city in the world, compare your living costs versus theirs, and choose a place to go.<br>
   Get the details of what you have created straight in your email inbox, with zero signup.
 </p>
