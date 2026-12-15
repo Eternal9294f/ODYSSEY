@@ -1,8 +1,8 @@
 <h1 align="center">ODYSSEY</h1>
 
 <p align="center">
-  A zero-signup global relocation and monthly budget explorer for remote workers and travelers.<br>
-  Compare living costs against your home city, check your monthly runway, and preview 15-day arrival weather for any city in the world.
+  Search any city in the world, compare your living costs versus theirs, and choose a place to go.<br>
+  Get the details of what you have created straight in your email inbox, with zero signup.
 </p>
 
 ---
