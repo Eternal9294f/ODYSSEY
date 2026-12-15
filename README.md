@@ -1,36 +1,21 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Odyssey
 
-## Getting Started
+Odyssey is a zero-signup global relocation, monthly budget, and arrival-weather explorer built by **Aditya Naagar (@eternal9294f)**.
 
-First, run the development server:
+## Features
+* **Any City in the World:** Search 24 curated nomad hubs or any global city via Open-Meteo Geocoding.
+* **Home vs. Target City Comparison:** Compare monthly living costs against your home city.
+* **3-Tier Monthly Budgets & Runway:** View **Backpacker**, **Balanced**, and **Comfort** estimates across Housing, Workspace, Food, and Transit/SIM in **USD**, **INR**, or **EUR**.
+* **15-Day Arrival Weather Tracker:** Check live weather mood today or up to +15 days ahead, with practical packing and activity tips.
 
+## APIs Used (All Free, No API Key Required)
+1. **Open-Meteo Geocoding API** (`src/lib/geocoding.ts`): Resolves any searched city to coordinates, country, and population.
+2. **Open-Meteo Forecast API** (`src/lib/weather.ts`): Fetches current weather and 16-day daily forecasts, mapped to WeatherMood's 8 felt-mood states with a seasonal fallback.
+3. **Frankfurter API** (`src/lib/currency.ts`): Fetches live USD-to-INR and USD-to-EUR exchange rates with static fallback rates.
+
+## Run Locally
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open `http://localhost:3000`.
