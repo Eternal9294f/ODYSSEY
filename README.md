@@ -25,6 +25,13 @@
 
 ---
 
+## How It Works
+1. **Set Your Baseline:** Enter **Your Home City** and **Monthly Budget** (via slider or number input).
+2. **Explore Any City:** Search any city globally or filter the 24 curated hubs to see instant budget fit (green if under budget, orange if over).
+3. **Compare & Save:** Open a city to inspect its 3-tier monthly breakdown, compare 15-day arrival weather against home, or email yourself the trip summary.
+
+---
+
 ## APIs Used
 
 | Service | Purpose | Auth |
@@ -34,15 +41,6 @@
 | **Frankfurter** | Live USD / INR / EUR exchange rates | No key required |
 | **Resend** | Optional trip summary emails | `RESEND_API_KEY` |
 | **Supabase** | Optional lead storage (`trip_plans`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
-
----
-
-## Run Locally
-```bash
-npm install
-npm run dev
-```
-Open `http://localhost:3000`.
 
 ---
 
