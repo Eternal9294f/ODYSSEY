@@ -153,32 +153,8 @@ export default function HubExplorer() {
     <div className="min-h-screen flex flex-col bg-[#f5f4f0] text-[#111111]">
       <header className="bg-white border-b border-[#e2dfd7]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-2">
-          <div className="grid grid-cols-3 items-center gap-3">
-            <div className="inline-flex rounded-lg border border-[#e2dfd7] bg-[#f5f4f0] p-0.5 w-fit">
-              <button
-                type="button"
-                onClick={() => setViewMode("explorer")}
-                className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                  viewMode === "explorer"
-                    ? "bg-[#111111] text-white"
-                    : "text-[#5c5b57] hover:text-[#111111]"
-                }`}
-              >
-                Explorer
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("globe")}
-                className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                  viewMode === "globe"
-                    ? "bg-[#111111] text-white"
-                    : "text-[#5c5b57] hover:text-[#111111]"
-                }`}
-              >
-                Globe
-              </button>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-[0.2em] uppercase text-center text-[#111111] flex items-center justify-center gap-2">
+          <div className="flex flex-col items-center gap-2.5 sm:grid sm:grid-cols-3 sm:items-center sm:gap-3">
+            <h1 className="order-1 sm:order-2 text-xl sm:text-2xl font-bold tracking-[0.2em] uppercase text-center text-[#111111] flex items-center justify-center gap-2">
               <svg
                 width="20"
                 height="20"
@@ -195,7 +171,52 @@ export default function HubExplorer() {
               </svg>
               <span>{APP_CONFIG.appName}</span>
             </h1>
-            <div className="flex items-center justify-end">
+
+            <div className="order-2 sm:order-1 w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2">
+              <div className="inline-flex rounded-lg border border-[#e2dfd7] bg-[#f5f4f0] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("explorer")}
+                  className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    viewMode === "explorer"
+                      ? "bg-[#111111] text-white"
+                      : "text-[#5c5b57] hover:text-[#111111]"
+                  }`}
+                >
+                  Explorer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("globe")}
+                  className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    viewMode === "globe"
+                      ? "bg-[#111111] text-white"
+                      : "text-[#5c5b57] hover:text-[#111111]"
+                  }`}
+                >
+                  Globe
+                </button>
+              </div>
+
+              <div className="sm:hidden inline-flex rounded-lg border border-[#e2dfd7] bg-[#f5f4f0] p-0.5">
+                {(["USD", "INR", "EUR"] as CurrencyMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setCurrencyMode(mode)}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                      currencyMode === mode
+                        ? "bg-[#111111] text-white"
+                        : "text-[#5c5b57] hover:text-[#111111]"
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="hidden sm:flex sm:order-3 items-center justify-end">
               <div className="inline-flex rounded-lg border border-[#e2dfd7] bg-[#f5f4f0] p-0.5">
                 {(["USD", "INR", "EUR"] as CurrencyMode[]).map((mode) => (
                   <button

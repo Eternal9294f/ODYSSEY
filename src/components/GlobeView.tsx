@@ -395,8 +395,8 @@ export default function GlobeView({
       <div className="w-full lg:flex-1 flex flex-col items-center justify-center relative">
         <canvas
           ref={canvasRef}
-          width={900}
-          height={640}
+          width={600}
+          height={600}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -406,7 +406,7 @@ export default function GlobeView({
           onTouchEnd={handleTouchEnd}
           onClick={handleCanvasClick}
           onDoubleClick={() => setZoom((z) => Math.min(2.4, z + 0.35))}
-          className="w-full h-[65vh] max-h-[640px] cursor-grab active:cursor-grabbing touch-none"
+          className="w-full max-w-[560px] aspect-square cursor-grab active:cursor-grabbing touch-none"
         />
       </div>
 
