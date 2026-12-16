@@ -416,6 +416,8 @@ export default function HubExplorer() {
                               <img
                                 src={getCountryFlagUrl(hub.country)}
                                 alt={`${hub.country} flag`}
+                                width={24}
+                                height={16}
                                 className="w-6 h-4 object-cover rounded-sm border border-[#e2dfd7]"
                               />
                               <div>
@@ -484,6 +486,8 @@ export default function HubExplorer() {
                                 <img
                                   src={`https://flagcdn.com/w40/${city.countryCode}.png`}
                                   alt={`${city.country} flag`}
+                                  width={24}
+                                  height={16}
                                   className="w-6 h-4 object-cover rounded-sm border border-[#e2dfd7]"
                                 />
                                 <div>

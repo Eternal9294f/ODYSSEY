@@ -176,6 +176,8 @@ export default function HubDetail({
             <img
               src={flagUrl}
               alt={`${title} flag`}
+              width={32}
+              height={24}
               className="w-8 h-6 object-cover rounded border border-[#e2dfd7]"
             />
             <span>{title}</span>

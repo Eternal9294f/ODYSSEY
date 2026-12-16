@@ -135,6 +135,7 @@ export default function GlobeView({
     lastY: number;
   }>({ dragging: false, lastX: 0, lastY: 0 });
   const pinchRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const countries = useMemo(() => {
     const topo = worldData as unknown as Parameters<typeof feature>[0];
@@ -266,10 +267,14 @@ export default function GlobeView({
     const dy = e.clientY - dragRef.current.lastY;
     dragRef.current.lastX = e.clientX;
     dragRef.current.lastY = e.clientY;
-    setRotation(([lng, lat]) => [
-      lng + dx * (0.35 / zoom),
-      Math.max(-65, Math.min(65, lat - dy * (0.35 / zoom))),
-    ]);
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      setRotation(([lng, lat]) => [
+        lng + dx * (0.35 / zoom),
+        Math.max(-65, Math.min(65, lat - dy * (0.35 / zoom))),
+      ]);
+    });
   };
 
   const handlePointerUp = () => {
@@ -412,6 +417,8 @@ export default function GlobeView({
               <img
                 src={`https://flagcdn.com/${pickedCountry.globalCities[0].countryCode}.svg`}
                 alt={`${pickedCountry.name} flag`}
+                width={56}
+                height={40}
                 className="w-14 h-10 object-cover rounded-lg border border-[#e2dfd7]"
               />
             )}
@@ -482,6 +489,8 @@ export default function GlobeView({
             <img
               src={getCountryFlagUrl(selectedHub.country)}
               alt={`${selectedHub.country} flag`}
+              width={64}
+              height={48}
               className="w-16 h-12 object-cover rounded-lg border border-[#e2dfd7]"
             />
             <div>
